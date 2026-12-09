@@ -27,12 +27,25 @@ json_escape() {
 
 ensure_settings() {
   mkdir -p "$STATE_DIR"
+  # Only create settings if completely absent; otherwise normalise missing
+  # keys so the panel never breaks, but never wipe user‑configured values.
   if [[ ! -f "$SETTINGS" ]]; then
     printf '{"interval":5,"themes":[],"folders":[]}\n' > "$SETTINGS"
+  elif ! jq -e 'type == "object"' "$SETTINGS" >/dev/null 2>&1; then
+    # Corrupted file – rebuild with existing values preserved where possible.
+    local normalized
+    normalized=$(jq -c '. + {themes:(.themes // []), folders:(.folders // [])}' \
+      "$SETTINGS" 2>/dev/null || true)
+    [[ -n "$normalized" ]] || printf '{"interval":5,"themes":[],"folders":[]}\n' > "$SETTINGS"
   fi
-  # Older settings files only had interval — add the new keys.
-  jq '. + {themes:(.themes // []), folders:(.folders // [])}' "$SETTINGS" > "$SETTINGS.tmp" \
-    && mv "$SETTINGS.tmp" "$SETTINGS"
+  # Ensure both keys exist (add only if missing).
+  # NOTE: parentheses are required — without them `||` and `&&` bind left-to-right
+  # and the mv would run even when the key already existed, clobbering with a
+  # stale tmp file.
+  jq -e '.themes' "$SETTINGS" >/dev/null 2>&1 \
+    || { jq '.themes = []' "$SETTINGS" > "$SETTINGS.tmp" && mv "$SETTINGS.tmp" "$SETTINGS"; }
+  jq -e '.folders' "$SETTINGS" >/dev/null 2>&1 \
+    || { jq '.folders = []' "$SETTINGS" > "$SETTINGS.tmp" && mv "$SETTINGS.tmp" "$SETTINGS"; }
 }
 
 write_settings() {
@@ -78,6 +91,8 @@ emit() {
   pool=$(pool_count)
   themes=$(jq -c '.themes // []' "$SETTINGS" 2>/dev/null || printf '[]')
   folders=$(jq -c '.folders // []' "$SETTINGS" 2>/dev/null || printf '[]')
+  [[ -n "$themes" ]] || themes='[]'
+  [[ -n "$folders" ]] || folders='[]'
   if [[ "$active" == "active" ]]; then
     active_json=true
     error_json=""
@@ -129,6 +144,7 @@ EOF
       count=$(theme_background_count "$slug")
       name=$(prettify_theme "$slug")
       yes=$(jq --arg s "$slug" 'any((.themes // [])[]; . == $s)' "$SETTINGS" 2>/dev/null || printf false)
+      [[ "$yes" == "true" ]] || yes=false
       [[ $first -eq 1 ]] || printf ','
       first=0
       printf '{"id":"%s","name":"%s","count":%s,"selected":%s}' \

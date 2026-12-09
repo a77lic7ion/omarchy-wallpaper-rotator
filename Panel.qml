@@ -147,7 +147,8 @@ Panel {
             radius: height / 2
             color: Qt.rgba((root.active ? Color.accent : Color.urgent).r,
                            (root.active ? Color.accent : Color.urgent).g,
-                           (root.active ? Color.accent : Color.urgent).b, 0.16)
+                           (root.active ? Color.accent : Color.urgent).b,
+                           pillArea.containsMouse ? 0.28 : 0.16)
             border.width: 1
             border.color: root.active ? Color.accent : Color.urgent
 
@@ -158,6 +159,21 @@ Panel {
               color: root.active ? Color.accent : Color.urgent
               font.family: root.fontFamily
               font.pixelSize: Style.font.caption
+            }
+
+            // Click the top-right status pill to pause/resume the rotation
+            // service, matching the toggle in the GW2 wallpaper panel.
+            MouseArea {
+              id: pillArea
+              anchors.fill: parent
+              enabled: !root.busy && !!root.hostWidget
+              hoverEnabled: enabled
+              cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+              onClicked: {
+                if (!root.hostWidget) return
+                if (root.active) root.hostWidget.pause()
+                else root.hostWidget.resume()
+              }
             }
           }
         }
@@ -527,7 +543,7 @@ Panel {
 
           Text {
             anchors.verticalCenter: parent.verticalCenter
-            text: "Top-level images and videos"
+            text: "Images and videos, including subfolders"
             color: root.secondary
             font.family: root.fontFamily
             font.pixelSize: Style.font.caption

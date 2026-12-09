@@ -10,6 +10,9 @@ source "$SCRIPT_DIR/theme-lib.sh"
 
 SETTINGS="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/shaun.wallpaper-rotator/settings.json"
 CURRENT_LINK="$HOME/.local/state/omarchy/current/background"
+
+# Repair a truncated settings file before reading it.
+ensure_settings
 declare -a BACKGROUNDS=()
 
 selected_themes() {
@@ -38,14 +41,14 @@ build_list() {
   for slug in "${slugs[@]}"; do
     while IFS= read -r dir; do
       while IFS= read -r -d '' file; do files+=("$file"); done \
-        < <(find -L "$dir" -maxdepth 1 -type f \( "${IMAGE_TEST[@]}" \) -print0 2>/dev/null)
+        < <(find -L "$dir" -type f \( "${IMAGE_TEST[@]}" \) -print0 2>/dev/null)
     done < <(theme_background_dirs "$slug")
   done
 
   for dir in "${folders[@]}"; do
     [[ -d "$dir" ]] || continue
     while IFS= read -r -d '' file; do files+=("$file"); done \
-      < <(find -L "$dir" -maxdepth 1 -type f "${IMAGE_TEST[@]}" -print0 2>/dev/null)
+      < <(find -L "$dir" -type f \( "${IMAGE_TEST[@]}" \) -print0 2>/dev/null)
   done
 
   (( ${#files[@]} == 0 )) && return 1

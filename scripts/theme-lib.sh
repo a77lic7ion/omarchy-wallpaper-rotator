@@ -11,6 +11,24 @@ IMAGE_TEST=( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.gi
   -o -iname '*.bmp' -o -iname '*.webp' -o -iname '*.mp4' -o -iname '*.m4v'
   -o -iname '*.mov' -o -iname '*.webm' -o -iname '*.mkv' -o -iname '*.avi' )
 
+SETTINGS_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/shaun.wallpaper-rotator/settings.json"
+
+# jq exits successfully on an empty file but prints nothing, which left the
+# panel with invalid JSON (no theme list, no saved selections). Repair an
+# empty/corrupt settings file before any read, and backfill the newer keys.
+ensure_settings() {
+  mkdir -p "$(dirname "$SETTINGS_FILE")" || return 0
+  if [[ -s "$SETTINGS_FILE" ]] && jq -e 'type == "object"' "$SETTINGS_FILE" >/dev/null 2>&1; then
+    local normalized
+    normalized=$(jq -c '. + {themes:(.themes // []), folders:(.folders // [])}' \
+      "$SETTINGS_FILE" 2>/dev/null || true)
+    [[ -n "$normalized" ]] || normalized='{"interval":5,"themes":[],"folders":[]}'
+    printf '%s\n' "$normalized" > "$SETTINGS_FILE"
+  else
+    printf '{"interval":5,"themes":[],"folders":[]}\n' > "$SETTINGS_FILE"
+  fi
+}
+
 # Background directories that belong to a theme slug (user fork, stock theme,
 # and the user's extra backgrounds for that theme).
 theme_background_dirs() {
@@ -41,17 +59,17 @@ installed_theme_slugs() {
 theme_background_count() {
   local slug="$1" dir n total=0
   while IFS= read -r dir; do
-    n=$(find -L "$dir" -maxdepth 1 -type f \( "${IMAGE_TEST[@]}" \) -print 2>/dev/null | wc -l)
+    n=$(find -L "$dir" -type f \( "${IMAGE_TEST[@]}" \) -print 2>/dev/null | wc -l)
     total=$(( total + n ))
   done < <(theme_background_dirs "$slug")
   printf '%s' "$total"
 }
 
-# Number of background files in an arbitrary local folder (top level only).
+# Number of background files in an arbitrary local folder, recursively.
 folder_background_count() {
   local dir="$1"
   [[ -d "$dir" ]] || { printf '0'; return; }
-  find -L "$dir" -maxdepth 1 -type f "${IMAGE_TEST[@]}" -print 2>/dev/null | wc -l | tr -d ' '
+  find -L "$dir" -type f \( "${IMAGE_TEST[@]}" \) -print 2>/dev/null | wc -l | tr -d ' '
 }
 
 prettify_theme() {

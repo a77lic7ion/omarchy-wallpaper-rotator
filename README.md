@@ -27,11 +27,15 @@ would trigger an endless shell hot-reload); the remembered interval goes to
 
 ## Install
 
+From a checkout of this plugin:
+
 ```sh
-omarchy plugin add https://github.com/a77lic7ion/omarchy-wallpaper-rotator.git --enable
+omarchy plugin add <repository-url> --enable
+# or, for a local copy:
+cp -r shaun.wallpaper-rotator ~/.config/omarchy/plugins/
 ```
 
-Or, for a local copy, add `shaun.wallpaper-rotator` to `plugins[]` and to a section
+For a local copy, add `shaun.wallpaper-rotator` to `plugins[]` and to a section
 of `bar.layout` in `~/.config/omarchy/shell.json`, then:
 
 ```sh
