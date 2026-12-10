@@ -2,11 +2,13 @@
   "schemaVersion": 1,
   "id": "shaun.wallpaper-rotator",
   "name": "Wallpaper Rotation",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "Shaun Gordon",
   "license": "MIT",
-  "description": "Bar widget and panel for the Omarchy wallpaper rotation timer: set the interval in minutes, pause/resume, and skip to the next wallpaper.",
-  "kinds": ["bar-widget"],
+  "description": "Bar widget and panel for the Omarchy wallpaper rotation timer: set the interval in minutes, pause/resume from the panel, skip to the next wallpaper, and include subfolders.",
+  "kinds": [
+    "bar-widget"
+  ],
   "keepLoaded": true,
   "entryPoints": {
     "barWidget": "BarWidget.qml"
