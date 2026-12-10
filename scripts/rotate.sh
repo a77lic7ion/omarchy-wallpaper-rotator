@@ -11,8 +11,14 @@ source "$SCRIPT_DIR/theme-lib.sh"
 SETTINGS="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/shaun.wallpaper-rotator/settings.json"
 CURRENT_LINK="$HOME/.local/state/omarchy/current/background"
 
-# Repair a truncated settings file before reading it.
-ensure_settings
+# The timer is read-only: never rewrite settings here. The panel and
+# rotatectl own repairs and explicit writes, so a rotation run cannot
+# overwrite a newer interval, theme or folder selection.
+if [[ -f "$SETTINGS" ]] && jq -e 'type == "object"' "$SETTINGS" >/dev/null 2>&1; then
+  :
+else
+  SETTINGS=""
+fi
 declare -a BACKGROUNDS=()
 
 selected_themes() {
